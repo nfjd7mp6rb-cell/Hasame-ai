@@ -1,0 +1,1880 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>HASAME AI</title>
+
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    background: #121212;
+    color: white;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+header {
+    padding: 18px;
+    background: #202020;
+    border-bottom: 1px solid #333;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+h1 {
+    margin: 0;
+    font-size: 25px;
+}
+
+.status {
+    color: #4ade80;
+    font-size: 12px;
+    margin-top: 5px;
+}
+
+#settings {
+    background: #202020;
+    padding: 15px;
+    border-bottom: 1px solid #333;
+}
+
+#settings h2 {
+    margin-top: 0;
+    font-size: 18px;
+}
+
+#messagingStyle {
+    width: 100%;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #444;
+    background: #303030;
+    color: white;
+    font-size: 15px;
+    margin-top: 8px;
+}
+
+#chat {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.message {
+    max-width: 85%;
+    padding: 13px 16px;
+    border-radius: 18px;
+    font-size: 16px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.user {
+    align-self: flex-end;
+    background: #2563eb;
+    border-bottom-right-radius: 5px;
+}
+
+.hasame {
+    align-self: flex-start;
+    background: #303030;
+    border-bottom-left-radius: 5px;
+}
+
+.input-area {
+    display: flex;
+    gap: 10px;
+    padding: 14px;
+    background: #202020;
+    border-top: 1px solid #333;
+}
+
+input {
+    flex: 1;
+    min-width: 0;
+    padding: 14px;
+    border-radius: 25px;
+    border: 1px solid #444;
+    background: #303030;
+    color: white;
+    font-size: 16px;
+    outline: none;
+}
+
+input:focus {
+    border-color: #3b82f6;
+}
+
+button {
+    border: none;
+    border-radius: 50%;
+    width: 48px;
+    height: 48px;
+    background: #2563eb;
+    color: white;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+button:active {
+    background: #1d4ed8;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+    <div>
+        <h1>HASAME</h1>
+        <div class="status">● Online</div>
+    </div>
+</header>
+
+<div id="settings">
+
+    <h2>⚙️ Hasame Settings</h2>
+
+    <label for="messagingStyle">
+        Messaging Style
+    </label>
+
+    <select id="messagingStyle">
+
+        <option value="default">Default</option>
+        <option value="friendly">Friendly</option>
+        <option value="professional">Professional</option>
+        <option value="casual">Casual</option>
+        <option value="funny">Funny</option>
+        <option value="short">Short</option>
+        <option value="detailed">Detailed</option>
+        <option value="nerd">Nerd 🤓</option>
+
+    </select>
+
+</div>
+
+<div id="chat">
+
+    <div class="message hasame">
+        Hello! I'm HASAME. How can I help you?
+    </div>
+
+</div>
+
+<div class="input-area">
+
+    <input
+        id="input"
+        type="text"
+        placeholder="Message HASAME..."
+    >
+
+    <button onclick="answer()">➤</button>
+
+</div>
+
+
+<script>
+
+// =================================
+// 1. MEMORY SYSTEM
+// =================================
+
+const STORAGE_KEY = "miniMemory";
+
+let memory = {};
+
+try {
+
+    memory = JSON.parse(
+        localStorage.getItem(STORAGE_KEY)
+    ) || {};
+
+} catch {
+
+    memory = {};
+
+}
+
+if (!memory.name) {
+    memory.name = "Faatih";
+}
+
+if (!memory.facts) {
+    memory.facts = {};
+}
+
+function saveMemory() {
+
+    try {
+
+        localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(memory)
+        );
+
+    } catch {
+
+        console.log("Could not save memory.");
+
+    }
+
+}
+
+
+// =================================
+// 2. MESSAGING STYLE SYSTEM
+// =================================
+
+const STYLE_KEY = "hasameStyle";
+
+const messagingStyle =
+    document.getElementById("messagingStyle");
+
+let currentStyle =
+    localStorage.getItem(STYLE_KEY) || "default";
+
+const validStyles = [
+    "default",
+    "friendly",
+    "professional",
+    "casual",
+    "funny",
+    "short",
+    "detailed",
+    "nerd"
+];
+
+if (!validStyles.includes(currentStyle)) {
+    currentStyle = "default";
+}
+
+messagingStyle.value = currentStyle;
+
+
+function saveStyle() {
+
+    currentStyle = messagingStyle.value;
+
+    localStorage.setItem(
+        STYLE_KEY,
+        currentStyle
+    );
+
+}
+
+messagingStyle.addEventListener(
+    "change",
+    saveStyle
+);
+
+
+function applyMessagingStyle(text) {
+
+    text = String(text);
+
+    switch (currentStyle) {
+
+        case "friendly":
+            return "Hey! " + text;
+
+        case "professional":
+            return text;
+
+        case "casual":
+            return text.replace(/\.$/, "!");
+
+        case "funny":
+            return text + " 😂";
+
+        case "short":
+            return text.split(/(?<=[.!?])\s/)[0];
+
+        case "detailed":
+            return text +
+                " Let me know if you'd like a deeper explanation!";
+
+        case "nerd":
+            return "🤓 " + text;
+
+        default:
+            return text;
+
+    }
+
+}
+
+
+// =================================
+// 3. CHAT MESSAGE SYSTEM
+// =================================
+
+const chat = document.getElementById("chat");
+
+function addMessage(sender, text) {
+
+    let message = document.createElement("div");
+
+    message.className = "message " + sender;
+
+    message.textContent = String(text);
+
+    chat.appendChild(message);
+
+    chat.scrollTop = chat.scrollHeight;
+
+}
+
+
+// =================================
+// 4. CONVERSATION HISTORY
+// =================================
+
+const HISTORY_KEY = "hasameConversationHistory";
+
+let conversationHistory = [];
+
+try {
+
+    conversationHistory = JSON.parse(
+        localStorage.getItem(HISTORY_KEY)
+    ) || [];
+
+} catch {
+
+    conversationHistory = [];
+
+}
+
+
+function saveConversation() {
+
+    try {
+
+        localStorage.setItem(
+            HISTORY_KEY,
+            JSON.stringify(conversationHistory)
+        );
+
+    } catch {
+
+        console.log("Could not save conversation.");
+
+    }
+
+}
+
+
+function rememberConversation(user, reply) {
+
+    conversationHistory.push({
+
+        user: user,
+
+        hasame: reply,
+
+        time: Date.now()
+
+    });
+
+    if (conversationHistory.length > 50) {
+
+        conversationHistory =
+            conversationHistory.slice(-50);
+
+    }
+
+    saveConversation();
+
+}
+
+
+function getLastConversation() {
+
+    return conversationHistory.slice(-5);
+
+}
+
+
+// =================================
+// 5. JOKE DATABASE
+// =================================
+
+const jokes = [
+
+    {
+        q: ["why did the chicken cross the road"],
+        a: "To get to the other side! 🐔"
+    },
+
+    {
+        q: ["why was the math book sad"],
+        a: "Because it had too many problems! 📚"
+    },
+
+    {
+        q: ["what do you call a fake noodle"],
+        a: "An impasta! 🍝"
+    },
+
+    {
+        q: ["why did the computer get cold"],
+        a: "Because it left its Windows open! 🖥️"
+    },
+
+    {
+        q: ["what do you call a sleeping dinosaur"],
+        a: "A dino-snore! 🦖"
+    }
+
+];
+
+
+// =================================
+// 6. TYPO RECOGNITION
+// =================================
+
+function levenshtein(a, b) {
+
+    let matrix = [];
+
+    for (let i = 0; i <= b.length; i++) {
+        matrix[i] = [i];
+    }
+
+    for (let j = 0; j <= a.length; j++) {
+        matrix[0][j] = j;
+    }
+
+    for (let i = 1; i <= b.length; i++) {
+
+        for (let j = 1; j <= a.length; j++) {
+
+            if (b[i - 1] === a[j - 1]) {
+
+                matrix[i][j] =
+                    matrix[i - 1][j - 1];
+
+            } else {
+
+                matrix[i][j] = Math.min(
+                    matrix[i - 1][j - 1] + 1,
+                    matrix[i][j - 1] + 1,
+                    matrix[i - 1][j] + 1
+                );
+
+            }
+
+        }
+
+    }
+
+    return matrix[b.length][a.length];
+
+}
+
+
+function isClose(input, target) {
+
+    return levenshtein(input, target) <= 1;
+
+}
+
+
+// =================================
+// 7. ADVANCED MATH ENGINE
+// =================================
+
+const HasameMath = {
+
+    tokenize(expression) {
+
+        expression = expression
+            .replace(/π/g, "pi")
+            .replace(/×/g, "*")
+            .replace(/÷/g, "/")
+            .replace(/[−–]/g, "-");
+
+        let tokens = [];
+        let i = 0;
+
+        while (i < expression.length) {
+
+            let char = expression[i];
+
+            if (/\s/.test(char)) {
+                i++;
+                continue;
+            }
+
+            let remaining = expression.slice(i);
+
+            let number = remaining.match(
+                /^(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/i
+            );
+
+            if (number) {
+
+                tokens.push({
+                    type: "number",
+                    value: Number(number[0])
+                });
+
+                i += number[0].length;
+                continue;
+
+            }
+
+            let word = remaining.match(/^[a-z]+/i);
+
+            if (word) {
+
+                tokens.push({
+                    type: "name",
+                    value: word[0].toLowerCase()
+                });
+
+                i += word[0].length;
+                continue;
+
+            }
+
+            if ("+-*/^()%!,".includes(char)) {
+
+                tokens.push({
+                    type: "operator",
+                    value: char
+                });
+
+                i++;
+                continue;
+
+            }
+
+            throw new Error("Invalid character");
+
+        }
+
+        return tokens;
+
+    },
+
+
+    functions: {
+
+        sqrt: x => Math.sqrt(x),
+        cbrt: x => Math.cbrt(x),
+        abs: x => Math.abs(x),
+
+        sin: x => Math.sin(x),
+        cos: x => Math.cos(x),
+        tan: x => Math.tan(x),
+
+        asin: x => Math.asin(x),
+        acos: x => Math.acos(x),
+        atan: x => Math.atan(x),
+
+        ln: x => Math.log(x),
+        log: x => Math.log10(x),
+
+        exp: x => Math.exp(x),
+
+        floor: x => Math.floor(x),
+        ceil: x => Math.ceil(x),
+        round: x => Math.round(x),
+
+        min: (...x) => Math.min(...x),
+        max: (...x) => Math.max(...x)
+
+    },
+
+
+    constants: {
+
+        pi: Math.PI,
+        e: Math.E
+
+    },
+
+
+    parse(tokens) {
+
+        let position = 0;
+
+        function peek() {
+            return tokens[position];
+        }
+
+        function match(value) {
+
+            if (
+                peek() &&
+                peek().value === value
+            ) {
+
+                position++;
+                return true;
+
+            }
+
+            return false;
+
+        }
+
+        function expect(value) {
+
+            if (!match(value)) {
+                throw new Error("Expected " + value);
+            }
+
+        }
+
+
+        function primary() {
+
+            let token = peek();
+
+            if (!token) {
+                throw new Error("Missing value");
+            }
+
+            if (token.type === "number") {
+
+                position++;
+
+                return token.value;
+
+            }
+
+            if (token.type === "name") {
+
+                position++;
+
+                let name = token.value;
+
+                if (match("(")) {
+
+                    let args = [];
+
+                    if (!match(")")) {
+
+                        do {
+                            args.push(expression());
+                        } while (match(","));
+
+                        expect(")");
+
+                    }
+
+                    let fn = HasameMath.functions[name];
+
+                    if (!fn) {
+                        throw new Error("Unknown function");
+                    }
+
+                    let result = fn(...args);
+
+                    if (!Number.isFinite(result)) {
+                        throw new Error("Invalid result");
+                    }
+
+                    return result;
+
+                }
+
+                if (
+                    Object.prototype.hasOwnProperty.call(
+                        HasameMath.constants,
+                        name
+                    )
+                ) {
+
+                    return HasameMath.constants[name];
+
+                }
+
+                throw new Error("Unknown constant");
+
+            }
+
+            if (match("(")) {
+
+                let value = expression();
+
+                expect(")");
+
+                return value;
+
+            }
+
+            throw new Error("Invalid expression");
+
+        }
+
+
+        function postfix() {
+
+            let value = primary();
+
+            while (true) {
+
+                if (match("!")) {
+
+                    if (
+                        !Number.isInteger(value) ||
+                        value < 0 ||
+                        value > 170
+                    ) {
+                        throw new Error("Invalid factorial");
+                    }
+
+                    let result = 1;
+
+                    for (let i = 2; i <= value; i++) {
+                        result *= i;
+                    }
+
+                    value = result;
+
+                } else if (match("%")) {
+
+                    value /= 100;
+
+                } else {
+
+                    break;
+
+                }
+
+            }
+
+            return value;
+
+        }
+
+
+        function power() {
+
+            let value = postfix();
+
+            if (match("^")) {
+
+                let exponent = unary();
+
+                value = Math.pow(value, exponent);
+
+            }
+
+            return value;
+
+        }
+
+
+        function unary() {
+
+            if (match("+")) {
+                return unary();
+            }
+
+            if (match("-")) {
+                return -unary();
+            }
+
+            return power();
+
+        }
+
+
+        function term() {
+
+            let value = unary();
+
+            while (true) {
+
+                if (match("*")) {
+
+                    value *= unary();
+
+                } else if (match("/")) {
+
+                    let divisor = unary();
+
+                    if (divisor === 0) {
+                        throw new Error("Division by zero");
+                    }
+
+                    value /= divisor;
+
+                } else if (
+                    peek() &&
+                    (
+                        peek().type === "number" ||
+                        peek().type === "name" ||
+                        peek().value === "("
+                    )
+                ) {
+
+                    value *= unary();
+
+                } else {
+
+                    break;
+
+                }
+
+            }
+
+            return value;
+
+        }
+
+
+        function expression() {
+
+            let value = term();
+
+            while (true) {
+
+                if (match("+")) {
+
+                    value += term();
+
+                } else if (match("-")) {
+
+                    value -= term();
+
+                } else {
+
+                    break;
+
+                }
+
+            }
+
+            return value;
+
+        }
+
+
+        let result = expression();
+
+        if (position !== tokens.length) {
+            throw new Error("Unexpected token");
+        }
+
+        if (!Number.isFinite(result)) {
+            throw new Error("Invalid result");
+        }
+
+        return result;
+
+    },
+
+
+    calculate(expression) {
+
+        try {
+
+            let tokens = this.tokenize(expression);
+
+            if (!tokens.length) {
+                return null;
+            }
+
+            return this.parse(tokens);
+
+        } catch {
+
+            return null;
+
+        }
+
+    },
+
+
+    respond(input) {
+
+        let expression = input
+            .toLowerCase()
+            .replace(/×/g, "*")
+            .replace(/÷/g, "/")
+            .replace(/[−–]/g, "-")
+            .trim();
+
+        expression = expression.replace(
+            /^(what is|what's|calculate|compute|solve|evaluate|how much is)\s+/,
+            ""
+        );
+
+        expression = expression
+            .replace(/[?!=]+$/g, "")
+            .trim();
+
+        if (
+            !/[0-9a-zπ]/i.test(expression) ||
+            !/^[0-9a-zπ+\-*/().%^!,\s]+$/i.test(expression)
+        ) {
+            return null;
+        }
+
+        let result = this.calculate(expression);
+
+        if (result === null) {
+            return null;
+        }
+
+        if (Object.is(result, -0)) {
+            result = 0;
+        }
+
+        return Number(result.toPrecision(14)).toString();
+
+    }
+
+};
+
+
+// =================================
+// 8. KEYBOARD SMASH DETECTOR
+// =================================
+
+function isKeyboardSmash(q) {
+
+    if (/[0-9()+\-*\/^%!.,]/.test(q)) {
+        return false;
+    }
+
+    let smash = q.replace(/[^a-z]/gi, "");
+
+    if (/\s/.test(q.trim())) {
+        return false;
+    }
+
+    if (smash.length < 4) {
+        return false;
+    }
+
+    let noVowels = !/[aeiou]/i.test(smash);
+
+    let repeatedPattern =
+        /(.{1,3})\1{2,}/i.test(smash);
+
+    let keyboardRows = [
+        "asdfghjkl",
+        "qwertyuiop",
+        "zxcvbnm"
+    ];
+
+    let keyboardPattern = keyboardRows.some(
+        row => smash.includes(row)
+    );
+
+    return (
+        noVowels ||
+        repeatedPattern ||
+        keyboardPattern
+    );
+
+}
+
+
+// =================================
+// 9. HASAME OPINION ENGINE
+// =================================
+
+const HasameBrain = {
+
+    detectLanguage(text) {
+
+        if (/[أ-ي]/.test(text)) return "arabic";
+
+        if (/[ぁ-んァ-ン]/.test(text)) return "japanese";
+
+        if (/[가-힣]/.test(text)) return "korean";
+
+        if (/[你好吗谢谢]/.test(text)) return "chinese";
+
+        let q = text.toLowerCase();
+
+        if (/\b(que|como|hola|porque|gracias|pero)\b/.test(q))
+            return "spanish";
+
+        if (/\b(halo|aku|kamu|tidak|bisa|karena|bagus)\b/.test(q))
+            return "indonesian";
+
+        if (/\b(bonjour|merci|pourquoi|avec)\b/.test(q))
+            return "french";
+
+        if (/\b(hallo|danke|warum|nicht)\b/.test(q))
+            return "german";
+
+        return "english";
+
+    },
+
+
+    responses: {
+
+        english: {
+
+            positive: [
+                "I think that's a pretty interesting idea!",
+                "I actually like that! There's something interesting about it.",
+                "That's a good point. I can see why you think that.",
+                "Interesting! I'd say that's worth exploring."
+            ],
+
+            negative: [
+                "Hmm, I'm not entirely convinced. There might be another perspective.",
+                "I see your point, but I would look at it differently.",
+                "That's an interesting claim, although I'd need more information."
+            ],
+
+            neutral: [
+                "That's interesting! I'd like to understand more about it.",
+                "Hmm, let me think about that.",
+                "I don't have a strong opinion yet, but it's an interesting topic.",
+                "There's more than one way to look at that."
+            ]
+
+        },
+
+
+        indonesian: {
+
+            positive: [
+                "Menurutku itu ide yang menarik!",
+                "Aku suka ide itu! Cukup kreatif.",
+                "Wah, itu pendapat yang bagus!",
+                "Aku bisa memahami kenapa kamu berpikir begitu."
+            ],
+
+            negative: [
+                "Hmm, menurutku ada sudut pandang lain.",
+                "Aku mengerti pendapatmu, tetapi aku melihatnya sedikit berbeda.",
+                "Sepertinya kita perlu mempertimbangkan hal lain juga."
+            ],
+
+            neutral: [
+                "Menarik! Aku ingin tahu lebih banyak.",
+                "Hmm, biar kupikirkan dulu.",
+                "Aku belum punya pendapat kuat tentang itu.",
+                "Topik yang menarik!"
+            ]
+
+        },
+
+
+        spanish: {
+
+            positive: [
+                "¡Me parece una idea interesante!",
+                "¡Estoy de acuerdo!",
+                "¡Eso es bastante creativo!"
+            ],
+
+            negative: [
+                "No estoy completamente convencido.",
+                "Creo que hay otra perspectiva."
+            ],
+
+            neutral: [
+                "¡Qué interesante!",
+                "Me gustaría saber más.",
+                "Es un tema interesante."
+            ]
+
+        },
+
+
+        french: {
+
+            positive: [
+                "C'est une idée intéressante !",
+                "Je trouve cela très créatif !"
+            ],
+
+            negative: [
+                "Je vois les choses un peu différemment."
+            ],
+
+            neutral: [
+                "C'est intéressant !",
+                "J'aimerais en savoir davantage."
+            ]
+
+        },
+
+
+        german: {
+
+            positive: [
+                "Das ist eine interessante Idee!",
+                "Das finde ich ziemlich kreativ!"
+            ],
+
+            negative: [
+                "Ich sehe die Dinge etwas anders."
+            ],
+
+            neutral: [
+                "Das ist interessant!",
+                "Ich würde gerne mehr darüber erfahren."
+            ]
+
+        },
+
+
+        arabic: {
+
+            positive: [
+                "هذه فكرة مثيرة للاهتمام!",
+                "أعتقد أن هذا رائع!"
+            ],
+
+            negative: [
+                "أعتقد أن هناك وجهة نظر أخرى."
+            ],
+
+            neutral: [
+                "هذا موضوع مثير للاهتمام!",
+                "أريد أن أعرف المزيد."
+            ]
+
+        },
+
+
+        japanese: {
+
+            positive: [
+                "それは面白い考えですね！",
+                "とてもいいアイデアだと思います！"
+            ],
+
+            negative: [
+                "別の見方もあると思います。"
+            ],
+
+            neutral: [
+                "面白いですね！",
+                "もっと知りたいです。"
+            ]
+
+        },
+
+
+        korean: {
+
+            positive: [
+                "정말 흥미로운 생각이에요!",
+                "좋은 아이디어라고 생각해요!"
+            ],
+
+            negative: [
+                "다른 관점도 있을 것 같아요."
+            ],
+
+            neutral: [
+                "흥미롭네요!",
+                "더 알고 싶어요."
+            ]
+
+        },
+
+
+        chinese: {
+
+            positive: [
+                "这是一个有趣的想法！",
+                "我觉得这个主意不错！"
+            ],
+
+            negative: [
+                "我觉得也可以从另一个角度来看。"
+            ],
+
+            neutral: [
+                "真有意思！",
+                "我想了解更多。"
+            ]
+
+        }
+
+    },
+
+
+    getOpinion(text) {
+
+        let q = text.toLowerCase();
+
+        let language = this.detectLanguage(text);
+
+        let dictionary =
+            this.responses[language] ||
+            this.responses.english;
+
+        let positiveWords = [
+            "good", "great", "awesome", "beautiful",
+            "amazing", "love", "wonderful", "excellent",
+            "bagus", "hebat", "indah", "keren",
+            "bonito", "bueno", "genial"
+        ];
+
+        let negativeWords = [
+            "bad", "terrible", "awful", "boring",
+            "ugly", "horrible", "hate",
+            "jelek", "buruk", "malo"
+        ];
+
+        let category = "neutral";
+
+        if (positiveWords.some(w => q.includes(w))) {
+            category = "positive";
+        }
+
+        if (negativeWords.some(w => q.includes(w))) {
+            category = "negative";
+        }
+
+        let choices = dictionary[category];
+
+        return choices[
+            Math.floor(Math.random() * choices.length)
+        ];
+
+    },
+
+
+    analyze(text) {
+
+        let q = text.toLowerCase();
+
+        if (
+            q.includes("do you think") ||
+            q.includes("what do you think") ||
+            q.includes("your opinion") ||
+            q.includes("what is your opinion") ||
+            q.includes("menurut kamu") ||
+            q.includes("apa pendapatmu")
+        ) {
+
+            return this.getOpinion(text);
+
+        }
+
+        if (
+            q.includes("i think") ||
+            q.includes("in my opinion") ||
+            q.includes("menurutku")
+        ) {
+
+            return this.getOpinion(text);
+
+        }
+
+        if (
+            q.includes("i love") ||
+            q.includes("i like") ||
+            q.includes("i hate") ||
+            q.includes("i prefer")
+        ) {
+
+            return this.getOpinion(text);
+
+        }
+
+        return null;
+
+    }
+
+};
+
+
+// =================================
+// 10. SMART RESPONSE ENGINE
+// =================================
+
+function smartFallback(text) {
+
+    let q = text.toLowerCase();
+
+    let language = HasameBrain.detectLanguage(text);
+
+    let opinion = HasameBrain.analyze(text);
+
+    if (opinion) {
+        return opinion;
+    }
+
+
+    // PERSONAL EXPERIENCES
+
+    if (
+        q.includes("i cooked") ||
+        q.includes("i made") ||
+        q.includes("i created") ||
+        q.includes("i built")
+    ) {
+
+        return "That's awesome! Creating something yourself is a great way to learn. What was the experience like?";
+
+    }
+
+
+    // FEELINGS
+
+    if (
+        q.includes("i feel") ||
+        q.includes("i'm feeling")
+    ) {
+
+        return "I see! Would you like to tell me more about that?";
+
+    }
+
+
+    // QUESTIONS
+
+    if (q.includes("why")) {
+
+        return "That's a good question. There could be several reasons. Let's explore it!";
+
+    }
+
+
+    if (q.includes("what if")) {
+
+        return "Interesting hypothetical! Let's think about what could happen.";
+
+    }
+
+
+    // LANGUAGE RESPONSES
+
+    if (language === "indonesian") {
+
+        return "Menarik! Aku ingin tahu lebih banyak tentang itu.";
+
+    }
+
+    if (language === "spanish") {
+
+        return "¡Qué interesante! Me gustaría saber más.";
+
+    }
+
+    if (language === "french") {
+
+        return "C'est intéressant ! J'aimerais en savoir plus.";
+
+    }
+
+    if (language === "german") {
+
+        return "Das ist interessant! Ich würde gerne mehr erfahren.";
+
+    }
+
+    if (language === "arabic") {
+
+        return "هذا مثير للاهتمام! أريد معرفة المزيد.";
+
+    }
+
+    if (language === "japanese") {
+
+        return "面白いですね！もっと知りたいです。";
+
+    }
+
+    if (language === "korean") {
+
+        return "흥미롭네요! 더 알고 싶어요.";
+
+    }
+
+    if (language === "chinese") {
+
+        return "真有意思！我想了解更多。";
+
+    }
+
+
+    return HasameBrain.getOpinion(text);
+
+}
+
+
+// =================================
+// 11. INTERNET SEARCH SYSTEM
+// =================================
+
+async function searchInternet(query) {
+
+    addMessage("hasame", "🔎 Searching Wikipedia...");
+
+    try {
+
+        const searchURL =
+            "https://en.wikipedia.org/w/rest.php/v1/search/page?q=" +
+            encodeURIComponent(query) +
+            "&limit=5";
+
+        const searchResponse = await fetch(searchURL);
+
+        if (!searchResponse.ok) {
+            throw new Error("Search failed");
+        }
+
+        const searchData = await searchResponse.json();
+
+        if (!searchData.pages || searchData.pages.length === 0) {
+
+            addMessage(
+                "hasame",
+                "I couldn't find any matching articles."
+            );
+
+            return;
+
+        }
+
+        addMessage(
+            "hasame",
+            "I found " + searchData.pages.length + " results!"
+        );
+
+        for (const page of searchData.pages) {
+
+            const title = page.title;
+
+            const summaryURL =
+                "https://en.wikipedia.org/api/rest_v1/page/summary/" +
+                encodeURIComponent(title.replace(/ /g, "_"));
+
+            const summaryResponse = await fetch(summaryURL);
+
+            if (!summaryResponse.ok) {
+                continue;
+            }
+
+            const article = await summaryResponse.json();
+
+            const result = document.createElement("div");
+
+            result.className = "message hasame";
+
+            const heading = document.createElement("strong");
+
+            heading.textContent = article.title;
+
+            const description = document.createElement("p");
+
+            description.textContent =
+                article.extract || "No summary available.";
+
+            const link = document.createElement("a");
+
+            link.href = article.content_urls.desktop.page;
+
+            link.textContent = "Read full article →";
+
+            link.target = "_blank";
+
+            link.rel = "noopener noreferrer";
+
+            link.style.color = "#60a5fa";
+
+            result.appendChild(heading);
+
+            result.appendChild(description);
+
+            result.appendChild(link);
+
+            chat.appendChild(result);
+
+        }
+
+        chat.scrollTop = chat.scrollHeight;
+
+    } catch (error) {
+
+        addMessage(
+            "hasame",
+            "Internet search failed. Check your connection and try again."
+        );
+
+        console.log(error);
+
+    }
+
+}
+
+
+// =================================
+// 12. MAIN ANSWER FUNCTION
+// =================================
+
+function answer() {
+
+    let input = document.getElementById("input");
+
+    let original = input.value.trim();
+
+    let q = original.toLowerCase();
+
+    if (!q) {
+        return;
+    }
+
+    addMessage("user", original);
+
+    input.value = "";
+
+
+    let response = {
+
+        set innerText(text) {
+
+            let styled = applyMessagingStyle(text);
+
+            addMessage(
+                "hasame",
+                styled
+            );
+
+            rememberConversation(
+                original,
+                styled
+            );
+
+        }
+
+    };
+
+
+    // HMMM RECOGNITION
+
+    let hmm = q.replace(/[\s.!?…]/g, "");
+
+    if (/^h+m+$/.test(hmm)) {
+
+        response.innerText =
+            "What are you thinking?";
+
+        return;
+
+    }
+
+
+    // KEYBOARD SMASH
+
+    if (isKeyboardSmash(q)) {
+
+        response.innerText =
+            "WHAT TYPE OF KEYBOARD SMASH IS THAT";
+
+        return;
+
+    }
+
+
+    // LEARNING SYSTEM
+
+    let learnMatch = q.match(
+        /^remember that (.+?) is (.+)$/
+    );
+
+    if (learnMatch) {
+
+        let subject = learnMatch[1].trim();
+
+        let fact = learnMatch[2].trim();
+
+        memory.facts[subject] = fact;
+
+        saveMemory();
+
+        response.innerText =
+            "Got it! I learned that " +
+            subject + " is " + fact + " 🧠";
+
+        return;
+
+    }
+
+
+    // MEMORY RECALL
+
+    let whatIs = q.match(
+        /^(what is|who is|tell me about) (.+?)[?!.]*$/
+    );
+
+    if (whatIs) {
+
+        let subject = whatIs[2].trim();
+
+        if (memory.facts[subject]) {
+
+            response.innerText =
+                subject + " = " +
+                memory.facts[subject];
+
+            return;
+
+        }
+
+    }
+
+
+    // JOKE REQUEST
+
+    if (
+        q.includes("tell me a joke") ||
+        q.includes("make me laugh") ||
+        q === "joke" ||
+        q === "another joke"
+    ) {
+
+        let joke = jokes[
+            Math.floor(Math.random() * jokes.length)
+        ];
+
+        response.innerText = joke.a;
+
+        return;
+
+    }
+
+
+    // JOKE QUESTIONS
+
+    for (let joke of jokes) {
+
+        if (
+            joke.q.some(question =>
+                q.includes(question)
+            )
+        ) {
+
+            response.innerText = joke.a;
+
+            return;
+
+        }
+
+    }
+
+
+    // ADVANCED MATH
+
+    let mathAnswer = HasameMath.respond(q);
+
+    if (mathAnswer !== null) {
+
+        response.innerText = mathAnswer;
+
+        return;
+
+    }
+
+
+    // GREETINGS
+
+    let greetings = {
+
+        english: [
+            "hello",
+            "hey",
+            "hi",
+            "good morning",
+            "good afternoon"
+        ],
+
+        indonesian: [
+            "halo",
+            "hai",
+            "selamat pagi",
+            "selamat siang",
+            "selamat sore"
+        ],
+
+        spanish: [
+            "hola",
+            "buenos dias",
+            "buenas tardes"
+        ]
+
+    };
+
+
+    if (
+        greetings.english.some(g =>
+            isClose(q, g)
+        )
+    ) {
+
+        response.innerText =
+            "Hello! How can I help you?";
+
+        return;
+
+    }
+
+
+    if (
+        greetings.indonesian.some(g =>
+            isClose(q, g)
+        )
+    ) {
+
+        response.innerText =
+            "Halo! Ada yang bisa saya bantu?";
+
+        return;
+
+    }
+
+
+    if (
+        greetings.spanish.some(g =>
+            isClose(q, g)
+        )
+    ) {
+
+        response.innerText =
+            "¡Hola! ¿Cómo puedo ayudarte?";
+
+        return;
+
+    }
+
+
+    // NAME RECOGNITION
+
+    if (
+        q.includes("what is my name") ||
+        q.includes("who am i")
+    ) {
+
+        response.innerText =
+            "Your name is " + memory.name + "!";
+
+        return;
+
+    }
+
+
+    // SATURN KNOWLEDGE
+
+    if (
+        q.includes("what is saturn") ||
+        q.includes("tell me about saturn")
+    ) {
+
+        response.innerText =
+            "Saturn is the 6th planet from the Sun! 🪐";
+
+        return;
+
+    }
+
+
+    // INTERNET SEARCH
+
+    let searchMatch = q.match(
+        /^(search|look up|find information about|search for)\s+(.+)$/i
+    );
+
+    if (searchMatch) {
+
+        searchInternet(searchMatch[2]);
+
+        return;
+
+    }
+
+
+    // CONVERSATION CONTEXT
+
+    let previous = getLastConversation();
+
+    if (
+        q.includes("why do you think that") ||
+        q.includes("why do you say that")
+    ) {
+
+        if (previous.length > 0) {
+
+            response.innerText =
+                "I was responding to our previous conversation. My response was based on the topic you brought up.";
+
+            return;
+
+        }
+
+    }
+
+
+    // SMART OPINION ENGINE
+
+    let smartReply = smartFallback(original);
+
+    response.innerText = smartReply;
+
+}
+
+
+// =================================
+// 13. ENTER KEY SUPPORT
+// =================================
+
+document.getElementById("input")
+.addEventListener("keydown", function(event) {
+
+    if (event.key === "Enter") {
+        answer();
+    }
+
+});
+
+
+// =================================
+// 14. STARTUP
+// =================================
+
+console.log("HASAME AI ONLINE");
+
+console.log("Memory System: ACTIVE");
+
+console.log("Math Engine: ACTIVE");
+
+console.log("Opinion Engine: ACTIVE");
+
+console.log("Multilingual Engine: ACTIVE");
+
+console.log("Internet Search: ACTIVE");
+
+console.log("Conversation History: ACTIVE");
+
+</script>
+
+</body>
+</html>
